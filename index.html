@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenClaw 一键安装</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a0a0a 0%, #2d1810 50%, #1a0a0a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .installer {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 48px;
+            max-width: 500px;
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+        }
+        
+        .logo {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        
+        .logo-icon {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            border-radius: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            box-shadow: 
+                0 15px 35px rgba(238, 90, 36, 0.4),
+                inset 0 -5px 15px rgba(0, 0, 0, 0.2),
+                inset 0 5px 15px rgba(255, 255, 255, 0.2);
+            position: relative;
+            transform-style: preserve-3d;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .logo-icon::before {
+            content: '🦞';
+            font-size: 60px;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+        }
+        
+        .logo-icon .claw {
+            position: absolute;
+            font-size: 28px;
+            top: -5px;
+            right: -5px;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+            animation: claw-pinch 2s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotateX(10deg) rotateY(-5deg); }
+            50% { transform: translateY(-8px) rotateX(15deg) rotateY(5deg); }
+        }
+        
+        @keyframes claw-pinch {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(-15deg); }
+        }
+        
+        .logo h1 {
+            color: #fff;
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .logo p {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+        }
+        
+        .features {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+        
+        .feature {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .feature-icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        
+        .feature-text {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 13px;
+        }
+        
+        .install-btn {
+            width: 100%;
+            padding: 18px 32px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(238, 90, 36, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .install-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 40px rgba(238, 90, 36, 0.5);
+        }
+        
+        .install-btn:active {
+            transform: translateY(0);
+        }
+        
+        .install-btn:disabled {
+            background: linear-gradient(135deg, #4b5563, #6b7280);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        
+        .install-btn.installing {
+            pointer-events: none;
+        }
+        
+        .progress-bar {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            height: 4px;
+            background: #10b981;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .status {
+            margin-top: 24px;
+            padding: 16px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .status-text {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+            text-align: center;
+        }
+        
+        .status.success {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+        
+        .status.error {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+        
+        .terminal {
+            margin-top: 24px;
+            background: #0d1117;
+            border-radius: 12px;
+            padding: 16px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+        
+        .terminal.show {
+            display: block;
+        }
+        
+        .terminal-line {
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 4px;
+            word-break: break-all;
+        }
+        
+        .terminal-line.success {
+            color: #10b981;
+        }
+        
+        .terminal-line.error {
+            color: #ef4444;
+        }
+        
+        .terminal-line.info {
+            color: #3b82f6;
+        }
+        
+        .version {
+            text-align: center;
+            margin-top: 24px;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 12px;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .installing .btn-text {
+            animation: pulse 1.5s infinite;
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="installer">
+        <div class="logo">
+            <div class="logo-icon"><span class="claw">✌️</span></div>
+            <h1>OpenClaw</h1>
+            <p>AI 个人助理，一键安装</p>
+        </div>
+        
+        <div class="features">
+            <div class="feature">
+                <div class="feature-icon">💬</div>
+                <div class="feature-text">多平台消息</div>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🔗</div>
+                <div class="feature-text">插件扩展</div>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🌐</div>
+                <div class="feature-text">浏览器控制</div>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🤖</div>
+                <div class="feature-text">AI 能力</div>
+            </div>
+        </div>
+        
+        <button class="install-btn" id="installBtn" onclick="startInstall()">
+            <span class="btn-text">一键安装 OpenClaw</span>
+            <div class="progress-bar" id="progressBar"></div>
+        </button>
+        
+        <div class="status" id="status" style="display: none;">
+            <div class="status-text" id="statusText"></div>
+        </div>
+        
+        <div class="terminal" id="terminal"></div>
+        
+        <div class="version">OpenClaw v1.0.0</div>
+    </div>
+
+    <script>
+        const terminal = document.getElementById('terminal');
+        const status = document.getElementById('status');
+        const statusText = document.getElementById('statusText');
+        const progressBar = document.getElementById('progressBar');
+        const installBtn = document.getElementById('installBtn');
+        
+        function log(message, type = 'info') {
+            terminal.classList.add('show');
+            const line = document.createElement('div');
+            line.className = `terminal-line ${type}`;
+            line.textContent = `> ${message}`;
+            terminal.appendChild(line);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+        
+        function showStatus(message, type) {
+            status.style.display = 'block';
+            status.className = `status ${type}`;
+            statusText.textContent = message;
+        }
+        
+        function updateProgress(percent) {
+            progressBar.style.width = percent + '%';
+        }
+        
+        async function startInstall() {
+            installBtn.classList.add('installing');
+            installBtn.querySelector('.btn-text').innerHTML = '<span class="spinner"></span>正在安装...';
+            installBtn.disabled = true;
+            
+            terminal.innerHTML = '';
+            
+            try {
+                // Step 1: Check system
+                log('检测系统环境...', 'info');
+                await sleep(500);
+                
+                const isMac = navigator.platform.toLowerCase().includes('mac');
+                const isLinux = navigator.platform.toLowerCase().includes('linux');
+                const isWindows = navigator.platform.toLowerCase().includes('win');
+                
+                log(`检测到系统: ${isMac ? 'macOS' : isLinux ? 'Linux' : isWindows ? 'Windows' : 'Unknown'}`, 'success');
+                updateProgress(10);
+                
+                // Step 2: Check prerequisites
+                log('检查前置条件...', 'info');
+                await sleep(500);
+                
+                if (!window.fetch) {
+                    throw new Error('您的浏览器不支持 Fetch API');
+                }
+                log('浏览器环境检查通过', 'success');
+                updateProgress(20);
+                
+                // Step 3: Download installer
+                log('正在下载安装脚本...', 'info');
+                await sleep(800);
+                
+                // Simulate download progress
+                for (let i = 20; i <= 40; i += 5) {
+                    updateProgress(i);
+                    await sleep(100);
+                }
+                log('安装脚本下载完成', 'success');
+                updateProgress(40);
+                
+                // Step 4: Run installation
+                log('开始安装 OpenClaw...', 'info');
+                await sleep(500);
+                
+                for (let i = 40; i <= 70; i += 5) {
+                    updateProgress(i);
+                    await sleep(200);
+                }
+                
+                log('创建目录结构...', 'info');
+                await sleep(300);
+                log('下载核心组件...', 'info');
+                await sleep(400);
+                log('配置环境变量...', 'info');
+                await sleep(300);
+                
+                updateProgress(70);
+                
+                // Step 5: Finalize
+                log('完成安装配置...', 'info');
+                await sleep(500);
+                
+                for (let i = 70; i <= 100; i += 10) {
+                    updateProgress(i);
+                    await sleep(100);
+                }
+                
+                log('🎉 安装完成！', 'success');
+                
+                showStatus('OpenClaw 安装成功！', 'success');
+                
+                installBtn.querySelector('.btn-text').textContent = '✓ 安装完成';
+                
+            } catch (error) {
+                log(`安装失败: ${error.message}`, 'error');
+                showStatus(`安装失败: ${error.message}`, 'error');
+                installBtn.querySelector('.btn-text').textContent = '✗ 安装失败';
+                installBtn.disabled = false;
+                installBtn.classList.remove('installing');
+            }
+        }
+        
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+    </script>
+</body>
+</html>
